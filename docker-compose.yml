@@ -1,0 +1,52 @@
+﻿services:
+  oltp_db:
+    image: postgres:18
+    container_name: poc_oltp_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${OLTP_POSTGRES_USER:-oltp_user}
+      POSTGRES_PASSWORD: ${OLTP_POSTGRES_PASSWORD:-oltp_pass}
+      POSTGRES_DB: ${OLTP_POSTGRES_DB:-oltp}
+    ports:
+      - "${OLTP_HOST_PORT:-5434}:5432"
+    volumes:
+      - oltp_data:/var/lib/postgresql
+      - ./sql/oltp:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${OLTP_POSTGRES_USER:-oltp_user} -d ${OLTP_POSTGRES_DB:-oltp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - poc_network
+
+  dw_db:
+    image: postgres:18
+    container_name: poc_dw_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DW_POSTGRES_USER:-dw_user}
+      POSTGRES_PASSWORD: ${DW_POSTGRES_PASSWORD:-dw_pass}
+      POSTGRES_DB: ${DW_POSTGRES_DB:-dw}
+    ports:
+      - "${DW_HOST_PORT:-5433}:5432"
+    volumes:
+      - dw_data:/var/lib/postgresql
+      - ./sql/dw:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DW_POSTGRES_USER:-dw_user} -d ${DW_POSTGRES_DB:-dw}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - poc_network
+
+networks:
+  poc_network:
+    driver: bridge
+
+volumes:
+  oltp_data:
+  dw_data:
+
+
